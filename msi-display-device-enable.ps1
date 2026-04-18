@@ -13,21 +13,34 @@ if (-not $device) {
     exit 1
 }
 
-if ($device.Status -eq 'OK') {
-    Write-Host "MSI Display Device is already enabled."
-    exit 0
+if ($device.Status -ne 'OK') {
+    pnputil /enable-device "$($device.InstanceId)" | Out-Null
+    Start-Sleep -Seconds 2
+
+    $check = Get-PnpDevice -InstanceId $device.InstanceId
+
+    if ($check.Status -eq 'OK') {
+        Write-Host "MSI Display Device has been enabled."
+        exit 0
+    }
+    else {
+        Write-Host "Enable failed. Current status: $($check.Status)"
+        exit 2
+    }
 }
 
+pnputil /disable-device "$($device.InstanceId)" | Out-Null
+Start-Sleep -Seconds 2
 pnputil /enable-device "$($device.InstanceId)" | Out-Null
 Start-Sleep -Seconds 2
 
 $check = Get-PnpDevice -InstanceId $device.InstanceId
 
 if ($check.Status -eq 'OK') {
-    Write-Host "MSI Display Device has been enabled."
+    Write-Host "MSI Display Device has been reset."
     exit 0
 }
 else {
-    Write-Host "Enable failed. Current status: $($check.Status)"
+    Write-Host "Reset finished. Current status: $($check.Status)"
     exit 2
 }

@@ -1,70 +1,98 @@
-﻿# MSI Display Device 有効化ツール
+﻿# MSI Display Device 修復ツールキット
 
-Windows 上で `MSI Display Device` として認識される MSI グラフィックスカード内蔵ディスプレイ向けの簡易復旧ツールです。
+これは、Windows 上で `MSI Display Device` または `USB Display` として認識される MSI グラフィックスカード内蔵画面向けの修復ツールキットです。
 
-このスクリプトは `MSI Display Device` が無効化されているかどうかを確認し、無効化されている場合は再度有効化を試みます。
+現在このプロジェクトには、2 つの修復ルートがあります。
+
+- `msi-display-device-enable.ps1`
+- `fix-msi-lightning-display.ps1`
 
 ## 症状
 
-このツールは、グラフィックスカード上の内蔵ディスプレイが黒画面になったり機能しなくなったりし、その原因が Windows 側で対応するデバイスが無効化されているケースを想定しています。
+このツールキットは、グラフィックスカードの内蔵画面が正常に動作しないケースを対象としています。
 
 よくある症状は次のとおりです。
 
-- グラフィックスカード上の内蔵ディスプレイが黒画面になる
-- Windows 上に `MSI Display Device` が存在する
-- デバイス状態が `Disabled` になっている
-- `pnputil` またはデバイス マネージャーで MSI の表示デバイスが有効になっていないことが確認できる
+- 内蔵画面が黒画面のままになる
+- Windows が `MSI Display Device` を無効化する
+- 内蔵画面が `USB Display` として認識される
+- モニタリングダッシュボードがグラフィックスカードの画面ではなく別のモニターに表示される
 
 ## 原因
 
-この種の問題は、必ずしも GPU コアの故障を意味するわけではありません。
+これらの症状は、必ずしも GPU コア自体の故障を意味するわけではありません。
 
-一部の環境では、MSI の内蔵ディスプレイに対応する USB 表示デバイスが Windows 上には残っていても、状態が Disabled になります。この状態では、デバイスを再度有効化するまで内蔵ディスプレイが黒画面のままになることがあります。
+影響を受ける環境では、問題が複数の層で発生することがあります。
 
-## 解決方法
-
-このプロジェクトでは、次の復旧手順を自動化します。
-
-1. `MSI Display Device` を検出する
-2. 想定される MSI USB 表示デバイスの条件に一致するか確認する
-3. デバイスが Disabled かどうかを確認する
-4. Disabled の場合は `pnputil /enable-device` で再度有効化する
-
-## 互換性に関する重要な注意
-
-このツールは特定マシンの完全な USB Instance ID を固定していませんが、同じ型番のすべてのカードに universally compatible だと説明すべきでもありません。
-
-現在のスクリプトは、次の条件をすべて満たすデバイスを対象にします。
-
-- `FriendlyName = MSI Display Device`
-- `Class = Display`
-- `InstanceId like USB\VID_0DB0&PID_7881&MI_00*`
-
-つまり、同じ MSI USB 表示デバイスのパターンで内蔵ディスプレイが公開されている環境向けです。
-
-別のカード、ファームウェア版、ドライバーパッケージ、地域向けバリエーションで hardware ID、interface ID、device name が異なる場合、このスクリプトは一致しない可能性があります。
+- Windows デバイス `MSI Display Device` が無効化される
+- `USB Display` モニターが正しく再列挙されない
+- モニタリングダッシュボードがグラフィックスカード画面ではなく現在のメインモニターに紐付く
 
 ## 同梱ファイル
 
 - `msi-display-device-enable.ps1`
 - `run-msi-display-device-enable.bat`
+- `fix-msi-lightning-display.ps1`
+- `run-fix-msi-lightning-display.bat`
 
-## スクリプトの動作
+## 解決ルート
 
-- `MSI Display Device` を検索する
-- 想定される表示クラスと USB デバイスパターンに一致するか確認する
-- デバイスが無効化されているか確認する
-- 一致したデバイスに対してのみ `pnputil /enable-device` を実行する
+### 1. MSI Display Device を再度有効化する
+
+`MSI Display Device` が Windows で無効化されている場合はこちらを使います。
+
+このスクリプトは次の処理を行います。
+
+1. `MSI Display Device` を検出する
+2. 必要に応じて再度有効化する
+3. デバイスがすでに OK 状態でも回復が必要な場合はリセットする
+
+### 2. 内蔵モニタリング画面を復旧する
+
+グラフィックスカードの画面が `USB Display` として認識されているのに、モニタリングダッシュボードが別のモニターに表示される場合はこちらを使います。
+
+このスクリプトは次の処理を行います。
+
+1. `USB Display` が存在するか確認する
+2. 必要なら再列挙する
+3. 一時的に `USB Display` をメインモニターにする
+4. 元のメインモニターに戻す
+5. モニタリングダッシュボードをグラフィックスカード画面に残す
+
+## 必要条件
+
+`fix-msi-lightning-display.ps1` には `MultiMonitorTool.exe` が必要です。
+
+実行前に `MultiMonitorTool.exe` をスクリプトと同じフォルダーに置いてください。
+
+## 互換性に関する重要な注意
+
+このツールキットは特定マシンの完全な USB Instance ID を固定していませんが、同じ型番のすべてのカードに対して universally compatible だと説明すべきでもありません。
+
+現在の一致条件には次のようなパターンが含まれます。
+
+- `MSI Display Device`
+- `USB Display`
+- `DISPLAY\AIC010E*`
+
+別のカード、ファームウェア版、ドライバーパッケージ、地域向けモデルが異なるハードウェア識別子やモニター名を使っている場合、スクリプトが一致しない可能性があります。
 
 ## 使い方
 
-1. 2 つのファイルを同じフォルダーに置きます。
-2. `run-msi-display-device-enable.bat` を実行します。
+### MSI Display Device が無効化されている場合
+
+次を実行します。
+
+`run-msi-display-device-enable.bat`
+
+### モニタリングダッシュボードが別のモニターに出る場合
+
+`MultiMonitorTool.exe` を同じフォルダーに置いてから、次を実行します。
+
+`run-fix-msi-lightning-display.bat`
 
 ## 注意事項
 
 - これは MSI 公式ツールではありません。
-- Windows 上で `MSI Display Device` と表示される MSI 内蔵ディスプレイ環境向けです。
+- Windows 上で MSI 内蔵画面が `MSI Display Device` および／または `USB Display` として認識される環境向けです。
 - 使用は自己責任で行ってください。
-
-

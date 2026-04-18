@@ -1,68 +1,98 @@
 ﻿# MSI Display Device Enable Utility
 
-A small recovery utility for MSI graphics cards with an onboard display device exposed through Windows as `MSI Display Device`.
+A recovery toolkit for MSI graphics cards with an onboard display device exposed in Windows as `MSI Display Device`.
 
-This script checks whether the MSI display device is currently disabled and, if so, attempts to enable it again.
+This project now includes two repair paths:
+
+- `msi-display-device-enable.ps1`
+- `fix-msi-lightning-display.ps1`
 
 ## Symptoms
 
-This utility is intended for systems where the onboard display on the graphics card turns black or stops functioning because the related Windows device becomes disabled.
+This project is for systems where the onboard display on the graphics card does not behave normally.
 
-Typical signs include:
+Typical cases include:
 
-- The onboard display goes black
-- The device appears in Windows as `MSI Display Device`
-- The device status is `Disabled`
-- `pnputil` or Device Manager shows that the MSI display device is not enabled
+- the onboard display turns black
+- Windows disables `MSI Display Device`
+- the onboard display is detected as `USB Display`
+- the monitoring dashboard appears on the wrong monitor instead of the graphics card screen
 
 ## Root cause
 
-On affected systems, the problem is not necessarily a GPU core failure.
+These issues do not always mean that the GPU core itself is failing.
 
-The issue can occur when the MSI onboard display device exposed through USB is present in Windows but ends up in a disabled state. In that case, the onboard display may remain black until the device is enabled again.
+On affected systems, the problem can happen at different layers:
 
-## Solution
-
-This project provides a simple recovery method:
-
-1. Detect `MSI Display Device`
-2. Verify that it matches the expected MSI USB display device pattern
-3. Check whether the device is disabled
-4. Re-enable the device with `pnputil /enable-device`
-## Important compatibility note
-
-This utility does **not** hardcode a full per-machine USB instance ID, but it also should **not** be described as universally compatible with every card of the same model.
-
-It currently matches devices using all of the following conditions:
-
-- `FriendlyName = MSI Display Device`
-- `Class = Display`
-- `InstanceId like USB\VID_0DB0&PID_7881&MI_00*`
-
-That means it is intended for systems that expose the onboard MSI display through the same MSI USB display device pattern.
-
-If another card, firmware revision, driver package, or regional variant uses a different hardware ID, interface ID, or device name, this script may not match that system.
+- the Windows device `MSI Display Device` becomes disabled
+- the `USB Display` monitor is not enumerated correctly
+- the monitoring dashboard is bound to the current primary monitor instead of staying on the graphics card screen
 
 ## Included files
 
 - `msi-display-device-enable.ps1`
 - `run-msi-display-device-enable.bat`
+- `fix-msi-lightning-display.ps1`
+- `run-fix-msi-lightning-display.bat`
 
-## What the script does
+## Solution paths
 
-- Searches for `MSI Display Device`
-- Confirms that the device belongs to the expected display class and USB device pattern
-- Checks whether the device is disabled
-- Runs `pnputil /enable-device` only for the matched device
+### 1. Re-enable MSI Display Device
+
+Use this when `MSI Display Device` is disabled in Windows.
+
+The script will:
+
+1. detect `MSI Display Device`
+2. enable it if needed
+3. reset it if the device is already in an OK state but still needs recovery
+
+### 2. Recover the onboard monitoring screen
+
+Use this when the graphics card screen is detected as `USB Display`, but the monitoring dashboard appears on the wrong monitor.
+
+The script will:
+
+1. check whether `USB Display` exists
+2. re-enumerate it if needed
+3. temporarily set `USB Display` as the primary monitor
+4. restore the original primary monitor
+5. keep the monitoring dashboard on the graphics card screen
+
+## Requirement
+
+`fix-msi-lightning-display.ps1` requires `MultiMonitorTool.exe`.
+
+Place `MultiMonitorTool.exe` in the same folder as the script before running it.
+
+## Important compatibility note
+
+This toolkit does **not** hardcode a full per-machine USB instance ID, but it also should **not** be described as universally compatible with every card of the same model.
+
+Current matching logic is based on patterns such as:
+
+- `MSI Display Device`
+- `USB Display`
+- `DISPLAY\AIC010E*`
+
+If another card, firmware revision, driver package, or regional variant uses different hardware identifiers or monitor names, these scripts may not match that system.
 
 ## Usage
 
-1. Put both files in the same folder.
-2. Run `run-msi-display-device-enable.bat`.
+### For a disabled MSI device
+
+Run:
+
+`run-msi-display-device-enable.bat`
+
+### For the monitoring dashboard appearing on the wrong monitor
+
+Put `MultiMonitorTool.exe` in the same folder, then run:
+
+`run-fix-msi-lightning-display.bat`
 
 ## Notes
 
-- This is an unofficial community utility.
-- It is meant for systems where the MSI onboard display device appears in Windows as `MSI Display Device`.
+- This is not an official MSI tool.
+- It is intended for systems where the onboard MSI display is exposed in Windows as `MSI Display Device` and/or `USB Display`.
 - Use it at your own risk.
-

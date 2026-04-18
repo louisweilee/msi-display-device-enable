@@ -1,68 +1,98 @@
-﻿# Utilidad para habilitar MSI Display Device
+﻿# Kit de recuperación para MSI Display Device
 
-Una pequeña utilidad de recuperación para tarjetas gráficas MSI con una pantalla integrada expuesta en Windows como `MSI Display Device`.
+Este proyecto es un conjunto de herramientas de recuperación para tarjetas gráficas MSI cuyo panel integrado aparece en Windows como `MSI Display Device` o `USB Display`.
 
-Este script comprueba si `MSI Display Device` está deshabilitado y, si es así, intenta habilitarlo de nuevo.
+Actualmente incluye dos rutas de reparación:
+
+- `msi-display-device-enable.ps1`
+- `fix-msi-lightning-display.ps1`
 
 ## Síntomas
 
-Esta utilidad está pensada para sistemas en los que la pantalla integrada de la tarjeta gráfica se queda en negro o deja de funcionar porque el dispositivo correspondiente en Windows aparece deshabilitado.
+Este kit está pensado para sistemas en los que la pantalla integrada de la tarjeta gráfica no funciona como debería.
 
-Los signos habituales incluyen:
+Casos típicos:
 
-- La pantalla integrada de la tarjeta gráfica se queda en negro
-- En Windows aparece `MSI Display Device`
-- El estado del dispositivo figura como `Disabled`
-- `pnputil` o el Administrador de dispositivos muestran que el dispositivo de pantalla MSI no está habilitado
+- la pantalla integrada se queda en negro
+- Windows deshabilita `MSI Display Device`
+- la pantalla integrada aparece como `USB Display`
+- el panel de monitorización aparece en el monitor equivocado en lugar de la pantalla de la tarjeta gráfica
 
 ## Causa del problema
 
-En este tipo de casos, el problema no implica necesariamente un fallo del núcleo de la GPU.
+Estos síntomas no siempre significan que el núcleo de la GPU esté fallando.
 
-En algunos sistemas, el dispositivo USB asociado a la pantalla integrada de MSI sigue presente en Windows, pero termina en estado deshabilitado. Mientras ese dispositivo no se vuelva a habilitar, la pantalla integrada puede permanecer en negro.
+En los sistemas afectados, el problema puede aparecer en distintas capas:
 
-## Solución
-
-Este proyecto ofrece el siguiente método de recuperación:
-
-1. Detectar `MSI Display Device`
-2. Verificar que coincide con el patrón esperado del dispositivo USB de pantalla de MSI
-3. Comprobar si el dispositivo está deshabilitado
-4. Si lo está, volver a habilitarlo con `pnputil /enable-device`
-## Nota importante de compatibilidad
-
-Esta utilidad **no** fija un Instance ID USB completo de una sola máquina, pero tampoco debe describirse como universalmente compatible con todas las tarjetas del mismo modelo.
-
-Actualmente el script busca dispositivos que cumplan todas estas condiciones:
-
-- `FriendlyName = MSI Display Device`
-- `Class = Display`
-- `InstanceId like USB\VID_0DB0&PID_7881&MI_00*`
-
-Eso significa que está pensada para sistemas que exponen la pantalla integrada de MSI mediante el mismo patrón de dispositivo USB de pantalla.
-
-Si otra tarjeta, versión de firmware, paquete de controladores o variante regional utiliza un identificador de hardware, identificador de interfaz o nombre de dispositivo distinto, este script podría no coincidir con ese sistema.
+- el dispositivo de Windows `MSI Display Device` queda deshabilitado
+- el monitor `USB Display` no vuelve a enumerarse correctamente
+- el panel de monitorización queda vinculado al monitor principal actual en lugar de quedarse en la pantalla de la tarjeta gráfica
 
 ## Archivos incluidos
 
 - `msi-display-device-enable.ps1`
 - `run-msi-display-device-enable.bat`
+- `fix-msi-lightning-display.ps1`
+- `run-fix-msi-lightning-display.bat`
 
-## Qué hace el script
+## Rutas de solución
 
-- Busca `MSI Display Device`
-- Confirma que el dispositivo pertenece a la clase de pantalla esperada y al patrón USB previsto
-- Comprueba si el dispositivo está deshabilitado
-- Ejecuta `pnputil /enable-device` solo sobre el dispositivo coincidente
+### 1. Volver a habilitar MSI Display Device
+
+Usa esta opción cuando `MSI Display Device` esté deshabilitado en Windows.
+
+El script:
+
+1. detecta `MSI Display Device`
+2. lo habilita si hace falta
+3. lo reinicia si ya está en estado OK pero sigue necesitando recuperación
+
+### 2. Recuperar la pantalla de monitorización integrada
+
+Usa esta opción cuando la pantalla de la tarjeta gráfica aparece como `USB Display`, pero el panel de monitorización sale en otro monitor.
+
+El script:
+
+1. comprueba si existe `USB Display`
+2. vuelve a enumerarlo si hace falta
+3. establece temporalmente `USB Display` como monitor principal
+4. restaura el monitor principal original
+5. mantiene el panel de monitorización en la pantalla de la tarjeta gráfica
+
+## Requisito
+
+`fix-msi-lightning-display.ps1` necesita `MultiMonitorTool.exe`.
+
+Coloca `MultiMonitorTool.exe` en la misma carpeta que el script antes de ejecutarlo.
+
+## Nota importante de compatibilidad
+
+Este kit **no** fija un USB Instance ID completo de una sola máquina, pero tampoco debe describirse como universalmente compatible con todas las tarjetas del mismo modelo.
+
+Los patrones actuales incluyen:
+
+- `MSI Display Device`
+- `USB Display`
+- `DISPLAY\AIC010E*`
+
+Si otra tarjeta, versión de firmware, paquete de controladores o variante regional usa otros identificadores de hardware o nombres de monitor, es posible que estos scripts no coincidan con ese sistema.
 
 ## Uso
 
-1. Coloca ambos archivos en la misma carpeta.
-2. Ejecuta `run-msi-display-device-enable.bat`.
+### Cuando MSI Display Device está deshabilitado
+
+Ejecuta:
+
+`run-msi-display-device-enable.bat`
+
+### Cuando el panel de monitorización aparece en el monitor equivocado
+
+Pon `MultiMonitorTool.exe` en la misma carpeta y luego ejecuta:
+
+`run-fix-msi-lightning-display.bat`
 
 ## Notas
 
 - Esta no es una herramienta oficial de MSI.
-- Está pensada para sistemas en los que la pantalla integrada de MSI aparece en Windows como `MSI Display Device`.
+- Está pensada para sistemas en los que la pantalla integrada de MSI aparece en Windows como `MSI Display Device` y/o `USB Display`.
 - Úsala bajo tu propia responsabilidad.
-
